@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xerox Saver</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #fafafa;
+      color: #111111;
+      line-height: 1.5;
+      padding: 2rem 1rem;
+    }
+    .container { max-width: 440px; margin: 0 auto; }
+    h1 { font-size: 1.35rem; font-weight: 700; margin-bottom: 1.25rem; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e5e5;
+      border-radius: 16px;
+      padding: 1.5rem;
+    }
+    .upload-box {
+      display: block;
+      border: 1.5px dashed #e5e5e5;
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 1.25rem;
+    }
+    .upload-box:hover { background: #fafafa; border-color: #111111; }
+    .privacy-note {
+      font-size: 0.75rem;
+      color: #666666;
+      text-align: center;
+      margin: -0.75rem 0 1.25rem;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem; }
+    label { display: block; font-size: 0.78rem; color: #666666; margin-bottom: 0.3rem; }
+    select, input[type="number"] {
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+      background: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      outline: none;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      margin-bottom: 1.25rem;
+      cursor: pointer;
+    }
+    .check-row input { width: 16px; height: 16px; accent-color: #111111; }
+    .summary {
+      background: #fafafa;
+      border: 1px solid #e5e5e5;
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      text-align: center;
+    }
+    .summary span { color: #15803d; }
+    .btn {
+      width: 100%;
+      padding: 0.75rem;
+      border: none;
+      border-radius: 10px;
+      background: #111111;
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    footer {
+      margin-top: 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: #666666;
+    }
+    .chai-link {
+      color: #111111;
+      text-decoration: none;
+      font-weight: 500;
+      padding: 0.35rem 0.7rem;
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Xerox Saver</h1>
+
+    <main class="card">
+      <!-- PDF File Picker -->
+      <label class="upload-box" for="pdf-file">
+        <span id="file-name">Click to choose lecture PDF</span>
+        <input id="pdf-file" type="file" accept="application/pdf" hidden onchange="loadPDF(this.files[0])" />
+      </label>
+      <p class="privacy-note">100% private — your files stay on your device and are never uploaded.</p>
+
+      <!-- Compact 2-Column Settings -->
+      <div class="grid">
+        <div>
+          <label for="per-sheet">Slides per sheet</label>
+          <select id="per-sheet" onchange="updateSummary()">
+            <option value="2">2 slides</option>
+            <option value="4" selected>4 slides</option>
+            <option value="6">6 slides</option>
+          </select>
+        </div>
+        <div>
+          <label for="rate">Rate per sheet (₹)</label>
+          <input id="rate" type="number" value="2" min="0.5" step="0.5" oninput="updateSummary()" />
+        </div>
+      </div>
+
+      <!-- Dark Slide Inverter Toggle -->
+      <label class="check-row" for="invert">
+        <input id="invert" type="checkbox" checked />
+        Invert dark slides (saves toner)
+      </label>
+
+      <!-- Live Savings Summary -->
+      <div id="summary" class="summary">Upload a PDF to calculate savings</div>
+
+      <!-- Download Button -->
+      <button id="download-btn" class="btn" disabled onclick="generatePDF()">
+        Download Print-Ready PDF
+      </button>
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer>
+      <span>Saved xerox money?</span>
+      <a id="chai-btn" class="chai-link" href="https://buymeatea.in/shanuay" target="_blank" rel="noopener">
+        ☕ Buy me a ₹20 chai
+      </a>
+    </footer>
+  </div>
+
+  <script>
+    const BUY_ME_A_CHAI_URL = "https://buymeatea.in/shanuay";
+    document.getElementById("chai-btn").href = BUY_ME_A_CHAI_URL;
+
+    // Set PDF.js worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    let pdfDoc = null;
+    let outputName = "xerox-ready.pdf";
+
+    // 1. Load the selected PDF locally in browser memory
+    async function loadPDF(file) {
+      if (!file) return;
+      outputName = file.name.replace(/\.pdf$/i, "") + "-xerox.pdf";
+      document.getElementById("file-name").textContent = file.name;
+
+      const bytes = await file.arrayBuffer();
+      pdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
+
+      document.getElementById("download-btn").disabled = false;
+      updateSummary();
+    }
+
+    // 2. Calculate new sheet count and money saved
+    function updateSummary() {
+      if (!pdfDoc) return;
+      const pages = pdfDoc.numPages;
+      const perSheet = Number(document.getElementById("per-sheet").value);
+      const rate = Math.max(0, Number(document.getElementById("rate").value) || 0);
+
+      const newSheets = Math.ceil(pages / perSheet);
+      const saved = Math.max(0, (pages - newSheets) * rate);
+
+      document.getElementById("summary").innerHTML =
+        `${pages} pages → ${newSheets} sheets · <span>Save ₹${saved}</span>`;
+    }
+
+    // 3. Render one slide to canvas and invert dark backgrounds if enabled
+    async function renderSlide(pageNum, invertDark) {
+      const page = await pdfDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1.5 });
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      if (invertDark) {
+        const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = img.data;
+        let sum = 0;
+        for (let i = 0; i < d.length; i += 40) sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+
+        // If average pixel brightness is dark (< 128), invert RGB to white background
+        if (sum / (d.length / 40) < 128) {
+          for (let i = 0; i < d.length; i += 4) {
+            d[i] = 255 - d[i];
+            d[i + 1] = 255 - d[i + 1];
+            d[i + 2] = 255 - d[i + 2];
+          }
+          ctx.putImageData(img, 0, 0);
+        }
+      }
+      return canvas;
+    }
+
+    // 4. Arrange slides into A4 grid sheets and download the final PDF
+    async function generatePDF() {
+      if (!pdfDoc) return;
+      const btn = document.getElementById("download-btn");
+      const perSheet = Number(document.getElementById("per-sheet").value);
+      const invertDark = document.getElementById("invert").checked;
+      const totalSheets = Math.ceil(pdfDoc.numPages / perSheet);
+
+      // Grid dimensions for 2, 4, or 6 slides per A4 sheet
+      const cols = perSheet === 2 ? 1 : 2;
+      const rows = perSheet === 6 ? 3 : 2;
+      const A4_W = 595.28, A4_H = 841.89, margin = 20, gap = 12;
+      const cellW = (A4_W - margin * 2 - gap * (cols - 1)) / cols;
+      const cellH = (A4_H - margin * 2 - gap * (rows - 1)) / rows;
+
+      btn.disabled = true;
+      try {
+        const outPdf = await PDFLib.PDFDocument.create();
+
+        for (let s = 0; s < totalSheets; s++) {
+          btn.textContent = `Creating sheet ${s + 1} of ${totalSheets}...`;
+          const sheetPage = outPdf.addPage([A4_W, A4_H]);
+
+          for (let i = 0; i < perSheet; i++) {
+            const pageNum = s * perSheet + i + 1;
+            if (pageNum > pdfDoc.numPages) break;
+
+            const slideCanvas = await renderSlide(pageNum, invertDark);
+            const jpg = await outPdf.embedJpg(slideCanvas.toDataURL("image/jpeg", 0.85));
+
+            const col = i % cols;
+            const row = Math.floor(i / cols);
+            const ratio = Math.min(cellW / slideCanvas.width, cellH / slideCanvas.height);
+            const drawW = slideCanvas.width * ratio;
+            const drawH = slideCanvas.height * ratio;
+
+            // PDF coordinates start at bottom-left
+            const x = margin + col * (cellW + gap) + (cellW - drawW) / 2;
+            const y = A4_H - margin - (row + 1) * cellH - row * gap + (cellH - drawH) / 2;
+
+            sheetPage.drawImage(jpg, { x, y, width: drawW, height: drawH });
+          }
+        }
+
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([await outPdf.save()], { type: "application/pdf" }));
+        link.download = outputName;
+        link.click();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Download Print-Ready PDF";
+      }
+    }
+  </script>
+</body>
+</html>
