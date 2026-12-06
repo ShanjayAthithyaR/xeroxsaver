@@ -1,0 +1,26 @@
+{
+  "name": "xeroxsaver",
+  "version": "1.0.0",
+  "description": "A tool to optimize PDF lecture slides for printing, reducing xerox costs",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx serve .",
+    "build": "echo 'No build step required for static HTML'",
+    "lint": "echo 'No linting configured yet'"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShanjayAthithyaR/xeroxsaver.git"
+  },
+  "keywords": [
+    "pdf",
+    "xerox",
+    "print",
+    "optimization"
+  ],
+  "author": "ShanjayAthithyaR",
+  "license": "MIT",
+  "dependencies": {
+    "@vercel/analytics": "^1.1.1"
+  }
+}
