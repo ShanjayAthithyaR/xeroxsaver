@@ -157,6 +157,14 @@
   </div>
 
   <script>
+    // Vercel Web Analytics
+    window.va = window.va || function () { 
+      (window.vaq = window.vaq || []).push(arguments); 
+    };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+
+  <script>
     const BUY_ME_A_CHAI_URL = "https://buymeatea.in/shanuay";
     document.getElementById("chai-btn").href = BUY_ME_A_CHAI_URL;
 
